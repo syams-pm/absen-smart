@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Sekolah — Mode Supabase</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="assets/qrcode-offline.js"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav id="mainNav" class="navbar no-print hidden">
+    <div class="navbar-brand" onclick="navigate('dashboard')">
+      <span>🏫</span>
+      <span id="navSchoolName">Absensi Sekolah</span>
+      <span class="pill-supa">SUPABASE</span>
+    </div>
+    <div class="navbar-links" id="navLinks"></div>
+  </nav>
+
+  <!-- VIEW 0: SETUP SUPABASE (Otomatis muncul jika config.js belum diisi) -->
+  <section id="view-setup" class="container-sm hidden" style="margin-top:42px;">
+    <div class="card">
+      <div style="text-align:center; margin-bottom:16px;">
+        <div style="font-size:36px;">⚡</div>
+        <h2>Hubungkan ke Supabase</h2>
+        <p style="color:#64748b; font-size:13px; margin-top:4px;">
+          Isi <code>config.js</code> untuk permanen di GitHub Pages, atau masukkan sementara di bawah untuk uji coba langsung.
+        </p>
+      </div>
+      <form id="formSetupSupa">
+        <div class="form-group">
+          <label>Supabase Project URL</label>
+          <input type="url" id="setupUrl" class="form-control" placeholder="https://xxxxxxxxxxxx.supabase.co" required>
+        </div>
+        <div class="form-group">
+          <label>Supabase Anon Public Key</label>
+          <input type="text" id="setupKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required>
+        </div>
+        <button type="submit" class="btn btn-supa btn-block">Simpan &amp; Hubungkan</button>
+      </form>
+      <div class="alert alert-info" style="font-size:12px; margin-top:14px;">
+        Pastikan Anda sudah menjalankan script <strong>supabase_setup.sql</strong> pada menu <em>SQL Editor</em> di Dashboard Supabase Anda.
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1: LOGIN -->
+  <section id="view-login" class="container-sm hidden" style="margin-top:48px;">
+    <div class="card">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div style="font-size:38px;">🏫</div>
+        <h2 style="margin-top:6px;">Absensi Sekolah <span class="pill-supa" style="vertical-align:middle;">SUPABASE</span></h2>
+        <p id="loginSchoolName" style="color:#64748b; font-size:14px; margin-top:4px;">Memuat info sekolah...</p>
+      </div>
+
+      <div id="loginAlert" class="alert alert-error hidden"></div>
+
+      <form id="formLogin">
+        <div class="form-group">
+          <label for="loginUsername">Username / NIP Guru</label>
+          <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan username atau NIP" required autofocus>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan password" required>
+            <button type="button" class="toggle-pass" id="btnTogglePass" aria-label="Tampilkan password">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-supa btn-block">Masuk Aplikasi</button>
+      </form>
+
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong>Akun Bawaan:</strong><br>
+          Admin: <code>admin</code> / <code>admin123</code><br>
+          Piket: <code>piket</code> / <code>piket123</code><br>
+          Guru: <code>198501012010011001</code> / <code>guru123</code>
+        </div>
+        <div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalSetup()">⚙️ Koneksi Supabase</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: DASHBOARD BERANDA -->
+  <section id="view-dashboard" class="container hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="dashWelcome">Selamat Datang</span>
+        <span id="dashRoleBadge" class="badge badge-info">ROLE</span>
+      </div>
+      <p id="dashInfoBar" style="color:#64748b; font-size:14px;"></p>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:20px;">
+      <div class="stat-card">
+        <span class="stat-label">Total Siswa</span>
+        <span class="stat-value" id="statTotalSiswa">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Siswa Hadir Hari Ini</span>
+        <span class="stat-value" id="statHadirSiswa" style="color:var(--primary);">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Guru</span>
+        <span class="stat-value" id="statTotalGuru">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Guru Hadir Hari Ini</span>
+        <span class="stat-value" id="statHadirGuru" style="color:var(--supa-dark);">0</span>
+      </div>
+    </div>
+
+    <div class="grid-2" id="dashShortcuts"></div>
+  </section>
+
+  <!-- VIEW 3: SCAN BARCODE SISWA -->
+  <section id="view-siswa" class="container-sm hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>📷 Scanner Barcode / QR Siswa</span>
+        <span class="badge badge-info live-clock">--:--:--</span>
+      </div>
+
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active-masuk" id="btnSiswaMasuk" onclick="setModeSiswa('masuk')">🟢 Mode Masuk</button>
+        <button type="button" class="mode-btn" id="btnSiswaPulang" onclick="setModeSiswa('pulang')">🔵 Mode Pulang</button>
+      </div>
+
+      <div id="reader" style="width:100%; border-radius:8px; overflow:hidden; margin-bottom:12px;"></div>
+
+      <form id="formScanManual" style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="text" id="inputBarcodeSiswa" class="form-control" placeholder="Scan USB Scanner atau ketik NISN / Token..." autocomplete="off">
+        <button type="submit" class="btn btn-primary">Kirim</button>
+      </form>
+
+      <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer; color:#334155;">
+        <input type="checkbox" id="chkSuaraSiswa" checked> Suara Panggil Nama Siswa
+      </label>
+
+      <div id="notifSiswa" class="hidden"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Riwayat Scan Hari Ini</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="navigate('rekap')">Lihat Semua</button>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Nama</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+          <tbody id="tbodyScanHariIni">
+            <tr><td colspan="5" style="text-align:center; color:#64748b;">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: ABSEN GPS & SELFIE GURU -->
+  <section id="view-guru" class="container-sm hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>📍 Absensi GPS &amp; Selfie Guru</span>
+        <span class="badge badge-info live-clock">--:--:--</span>
+      </div>
+
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active-masuk" id="btnGuruMasuk" onclick="setModeGuru('masuk')">🟢 Absen Masuk</button>
+        <button type="button" class="mode-btn" id="btnGuruPulang" onclick="setModeGuru('pulang')">🔵 Absen Pulang</button>
+      </div>
+
+      <div class="form-group">
+        <label for="selectGuruAbsen">Nama Guru</label>
+        <select id="selectGuruAbsen" class="form-control"></select>
+      </div>
+
+      <div id="boxGpsGuru" class="alert alert-info" style="margin-top:0;">
+        Mencari titik lokasi GPS perangkat... Pastikan izin lokasi aktif.
+      </div>
+
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="chkDinasLuar" style="width:18px; height:18px;">
+        <label for="chkDinasLuar" style="margin:0; cursor:pointer;">Sedang Dinas Luar (di luar radius sekolah)</label>
+      </div>
+
+      <div class="form-group hidden" id="wrapKetDinas">
+        <label for="inputKetDinas">Keterangan Tugas / Lokasi Dinas Luar</label>
+        <input type="text" id="inputKetDinas" class="form-control" placeholder="Contoh: Rapat Dinas Pendidikan">
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <video id="videoGuru" autoplay playsinline muted style="width:100%; border-radius:10px; background:#0f172a; transform:scaleX(-1); max-height:360px; object-fit:cover;"></video>
+        <canvas id="kanvasGuru" class="hidden"></canvas>
+      </div>
+
+      <button type="button" id="btnKirimAbsenGuru" class="btn btn-supa btn-block" disabled>
+        📸 Ambil Selfie &amp; Kirim Absen
+      </button>
+
+      <div id="notifGuru" class="hidden"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: REKAP & EKSPOR -->
+  <section id="view-rekap" class="container hidden">
+    <div class="card no-print">
+      <div class="card-title">📊 Filter &amp; Ekspor Rekap Kehadiran</div>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Dari Tanggal</label>
+          <input type="date" id="rekapDari" class="form-control">
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Sampai Tanggal</label>
+          <input type="date" id="rekapSampai" class="form-control">
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Filter Kelas Siswa</label>
+          <select id="rekapKelas" class="form-control"><option value="">Semua Kelas</option></select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="loadRekap()">Terapkan Filter</button>
+        <button type="button" class="btn btn-supa" onclick="exportRekapCSV('guru')">Ekspor Guru (Excel/CSV)</button>
+        <button type="button" class="btn btn-outline" onclick="exportRekapCSV('siswa')">Ekspor Siswa (Excel/CSV)</button>
+        <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ Cetak</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Kehadiran Guru (<span id="countRekapGuru">0</span>)</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>Tanggal</th><th>Nama Guru</th><th>Masuk</th><th>Pulang</th><th>Jarak &amp; Peta</th><th>Status</th><th>Foto Selfie</th></tr>
+          </thead>
+          <tbody id="tbodyRekapGuru"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="cardRekapSiswa">
+      <div class="card-title">
+        <span>Kehadiran Siswa (<span id="countRekapSiswa">0</span>)</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>Tanggal</th><th>NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr>
+          </thead>
+          <tbody id="tbodyRekapSiswa"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 6: PANEL ADMIN -->
+  <section id="view-admin" class="container hidden">
+    <div id="adminAlert" class="hidden"></div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="bukaAdminTab('pengaturan', this)">⚙️ Pengaturan Sekolah &amp; GPS</button>
+      <button type="button" class="tab-btn" onclick="bukaAdminTab('siswa', this)">🎓 Data Siswa</button>
+      <button type="button" class="tab-btn" onclick="bukaAdminTab('guru', this)">👩‍🏫 Data Guru</button>
+    </div>
+
+    <!-- Tab Pengaturan -->
+    <div id="admin-tab-pengaturan" class="admin-pane">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Pengaturan Sekolah &amp; Geofencing</div>
+          <form id="formSetting">
+            <div class="form-group">
+              <label>Nama Sekolah</label>
+              <input type="text" id="setNama" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Alamat</label>
+              <input type="text" id="setAlamat" class="form-control">
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Latitude Sekolah</label>
+                <input type="text" id="setLat" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Longitude Sekolah</label>
+                <input type="text" id="setLng" class="form-control" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <button type="button" class="btn btn-outline btn-sm" onclick="ambilGpsSekolah()">📍 Ambil Koordinat Lokasi Sekarang</button>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Radius Absen Guru (Meter)</label>
+                <input type="number" id="setRadius" class="form-control" min="10" required>
+              </div>
+              <div class="form-group">
+                <label>Zona Waktu</label>
+                <select id="setZona" class="form-control">
+                  <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+                  <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+                  <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Batas Jam Masuk</label>
+                <input type="time" id="setJamMasuk" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label>Jam Pulang</label>
+                <input type="time" id="setJamPulang" class="form-control" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-supa">Simpan Pengaturan</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔐 Keamanan Akun Admin</div>
+          <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
+            Password disimpan menggunakan enkripsi <strong>bcrypt (pgcrypto)</strong> di server PostgreSQL Supabase.
+          </p>
+          <form id="formGantiPass">
+            <div class="form-group">
+              <label>Password Baru Admin</label>
+              <input type="password" id="inputPassBaru" class="form-control" minlength="6" placeholder="Minimal 6 karakter" required>
+            </div>
+            <button type="submit" class="btn btn-warning">Ubah Password Admin</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Siswa -->
+    <div id="admin-tab-siswa" class="admin-pane hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Tambah Siswa Manual</div>
+          <form id="formTambahSiswa">
+            <div class="form-group"><label>NISN</label><input type="text" id="inSiswaNisn" class="form-control" required></div>
+            <div class="form-group"><label>Nama Lengkap</label><input type="text" id="inSiswaNama" class="form-control" required></div>
+            <div class="form-group"><label>Kelas</label><input type="text" id="inSiswaKelas" class="form-control" placeholder="Contoh: VII-A" required></div>
+            <div class="form-group"><label>No. HP Orang Tua (Opsional)</label><input type="text" id="inSiswaHp" class="form-control"></div>
+            <button type="submit" class="btn btn-primary">Tambah Siswa</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Impor Massal Siswa (CSV)</div>
+          <p style="font-size:13px; color:#64748b; margin-bottom:12px;">
+            Format kolom CSV: <code>NISN,Nama,Kelas,NoHP</code>. Token barcode otomatis dibuat untuk setiap siswa.
+          </p>
+          <div class="form-group">
+            <input type="file" id="fileCsvSiswa" accept=".csv" class="form-control">
+          </div>
+          <button type="button" class="btn btn-supa" onclick="importCsvSiswa()">Unggah &amp; Impor ke Supabase</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Daftar Siswa (<span id="countAdminSiswa">0</span>)</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="navigate('kartu')">🖨️ Cetak Kartu Siswa</button>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>NISN</th><th>Nama</th><th>Kelas</th><th>Token Barcode</th><th>Aksi</th></tr></thead>
+            <tbody id="tbodyAdminSiswa"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Guru -->
+    <div id="admin-tab-guru" class="admin-pane hidden">
+      <div class="card">
+        <div class="card-title">Tambah Guru &amp; Akun Login Otomatis</div>
+        <form id="formTambahGuru" class="grid-4" style="align-items:end;">
+          <div class="form-group" style="margin:0;"><label>NIP / Username</label><input type="text" id="inGuruNip" class="form-control" required></div>
+          <div class="form-group" style="margin:0;"><label>Nama Lengkap</label><input type="text" id="inGuruNama" class="form-control" required></div>
+          <div class="form-group" style="margin:0;"><label>Jabatan</label><input type="text" id="inGuruJabatan" class="form-control" placeholder="Guru Mapel / Kelas" required></div>
+          <div class="form-group" style="margin:0;"><label>Password Awal</label><input type="text" id="inGuruPass" class="form-control" value="guru123" required></div>
+          <div><button type="submit" class="btn btn-primary">Tambah Guru</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Daftar Guru (<span id="countAdminGuru">0</span>)</div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>NIP / Username</th><th>Nama Guru</th><th>Jabatan</th><th>Aksi</th></tr></thead>
+            <tbody id="tbodyAdminGuru"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 7: CETAK KARTU SISWA -->
+  <section id="view-kartu" class="container hidden">
+    <div class="card no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <select id="kartuFilterKelas" class="form-control" style="width:auto;" onchange="renderKartuSiswa()">
+          <option value="">Semua Kelas</option>
+        </select>
+        <select id="kartuFormat" class="form-control" style="width:auto;" onchange="renderKartuSiswa()">
+          <option value="keduanya">QR Code + Barcode 1D</option>
+          <option value="qr">QR Code Saja</option>
+          <option value="barcode">Barcode 1D (Laser Scanner) Saja</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Cetak Kartu (A4)</button>
+    </div>
+
+    <div id="gridKartuSiswa" class="kartu-grid"></div>
+  </section>
+
+  <!-- MODAL PRATINJAU FOTO SELFIE -->
+  <div id="modalFoto" class="modal-backdrop hidden" onclick="tutupModalFoto(event)">
+    <div class="modal-box" style="text-align:center;">
+      <h3 id="modalFotoTitle" style="margin-bottom:10px;">Foto Selfie</h3>
+      <img id="modalFotoImg" src="" alt="Selfie" style="width:100%; border-radius:10px; max-height:68vh; object-fit:contain;">
+      <div style="margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('modalFoto').classList.add('hidden')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
