@@ -476,3 +476,257 @@ tbody tr:hover td { background: var(--bg-subtle); }
   cursor: pointer;
   font-family: inherit;
 }
+
+
+/* =========================================================================
+   ABSEN SMART v2.0 — KARTU PELAJAR LANDSCAPE MODERN (CR80) & LAPORAN RESMI
+   ========================================================================= */
+.idcard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+}
+
+.idcard {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 85.6 / 54;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  margin: 0 auto;
+}
+
+.idcard[data-accent="indigo"]  { --card-grad: linear-gradient(135deg, #1e1b4b 0%, #4338ca 60%, #6366f1 100%); --card-acc: #4338ca; --card-soft: #eef2ff; }
+.idcard[data-accent="blue"]    { --card-grad: linear-gradient(135deg, #0c4a6e 0%, #0284c7 60%, #38bdf8 100%); --card-acc: #0284c7; --card-soft: #e0f2fe; }
+.idcard[data-accent="emerald"] { --card-grad: linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%); --card-acc: #059669; --card-soft: #d1fae5; }
+.idcard[data-accent="maroon"]  { --card-grad: linear-gradient(135deg, #450a0a 0%, #991b1b 60%, #dc2626 100%); --card-acc: #991b1b; --card-soft: #fee2e2; }
+
+.idcard-head {
+  background: var(--card-grad);
+  color: #ffffff;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.idcard-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 13px;
+}
+.idcard-logo img { width: 100%; height: 100%; object-fit: cover; }
+
+.idcard-head-text { min-width: 0; flex: 1; }
+.idcard-head-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.idcard-head-school {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.idcard-head-year {
+  font-size: 9.5px;
+  opacity: 0.88;
+}
+
+.idcard-body {
+  flex: 1;
+  padding: 10px 14px 6px;
+  display: grid;
+  grid-template-columns: 74px 1fr 78px;
+  gap: 11px;
+  align-items: center;
+  background: radial-gradient(circle at bottom right, var(--card-soft), #ffffff 65%);
+}
+
+.idcard-photo {
+  width: 74px;
+  height: 94px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 2px solid var(--card-acc);
+  background: var(--card-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--card-acc);
+  font-weight: 800;
+  font-size: 22px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+.idcard-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.idcard-info { min-width: 0; text-align: left; }
+.idcard-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.idcard-kelas-pill {
+  display: inline-block;
+  background: var(--card-soft);
+  color: var(--card-acc);
+  border: 1px solid var(--card-acc);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+.idcard-row {
+  font-size: 10.5px;
+  color: #334155;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.idcard-row strong { color: #0f172a; }
+
+.idcard-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 4px;
+}
+.idcard-qr-box { display: flex; justify-content: center; }
+.idcard-token-mini {
+  font-family: ui-monospace, monospace;
+  font-size: 8.2px;
+  color: #475569;
+  margin-top: 2px;
+  font-weight: 700;
+}
+
+.idcard-foot {
+  padding: 4px 14px 7px;
+  border-top: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.idcard-foot-note {
+  font-size: 9px;
+  color: #475569;
+  font-weight: 600;
+}
+.idcard-bc-mini {
+  width: 120px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+/* ==================== KOP SURAT & TANDA TANGAN CETAK LAPORAN ==================== */
+.print-letterhead {
+  display: none;
+  border-bottom: 3px double #0f172a;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+  gap: 14px;
+}
+.print-letterhead-logo {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+}
+.print-letterhead-text { flex: 1; text-align: center; }
+.print-letterhead-school { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: #000; }
+.print-letterhead-addr { font-size: 12px; color: #334155; margin-top: 2px; }
+.print-letterhead-doc { font-size: 14px; font-weight: 700; margin-top: 8px; text-transform: uppercase; color: #000; }
+.print-letterhead-period { font-size: 12px; color: #334155; }
+
+.print-sign-grid {
+  display: none;
+  margin-top: 28px;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  page-break-inside: avoid;
+}
+.print-sign-box { text-align: center; font-size: 12.5px; color: #000; }
+.print-sign-space { height: 64px; }
+
+.photo-thumb-sm {
+  width: 36px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.schedule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .print-letterhead { display: flex !important; }
+  .print-sign-grid { display: grid !important; }
+  .idcard-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 85.6mm) !important;
+    gap: 5mm !important;
+    justify-content: center !important;
+  }
+  .idcard {
+    width: 85.6mm !important;
+    height: 54mm !important;
+    max-width: none !important;
+    border-radius: 3mm !important;
+    box-shadow: none !important;
+    border: 0.4mm dashed #64748b !important;
+  }
+  table { font-size: 11px !important; }
+  th, td { padding: 6px 8px !important; border: 1px solid #cbd5e1 !important; color: #000 !important; }
+  th { background: #e2e8f0 !important; }
+}
